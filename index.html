@@ -1,242 +1,364 @@
-// =========================================
-// SKY GARDEN - CLEAN & STRUCTURED VERSION
-// React + Tailwind + Three.js (Production Ready)
-// =========================================
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Float, Stars, Sparkles, PerspectiveCamera } from '@react-three/drei';
+import * as THREE from 'three';
+import { 
+  Heart, 
+  Calendar, 
+  MapPin, 
+  Music, 
+  Pause, 
+  Play, 
+  Clock, 
+  Image as ImageIcon, 
+  MessageSquare, 
+  Copy, 
+  ExternalLink,
+  ChevronDown
+} from 'lucide-react';
 
-// =========================
-// wedding-config.js
-// =========================
-export const weddingConfig = {
-  groomName: "Asep Ilyas",
-  brideName: "Ai Siti Rahmawati",
-  weddingDate: "2026-06-07T09:00:00",
-  music: "/music/music.mp3",
-  bank: "BCA",
-  rekening: "1234567890",
+/**
+ * KONFIGURASI UNDANGAN
+ */
+const weddingConfig = {
+  bride: {
+    fullName: "Siti Fatimah, S.Ars",
+    nickName: "Siti",
+    father: "Bpk. H. Ahmad Sulaiman",
+    mother: "Ibu Hj. Aminah",
+    photo: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop",
+  },
+  groom: {
+    fullName: "Budi Santoso, M.Kom",
+    nickName: "Budi",
+    father: "Bpk. Ir. Heru Prasetyo",
+    mother: "Ibu Wahyuni",
+    photo: "https://images.unsplash.com/photo-1550005809-91ad75fb315f?q=80&w=800&auto=format&fit=crop",
+  },
+  event: {
+    date: "2026-12-20T09:00:00",
+    akadTime: "09.00 - 10.30 WIB",
+    resepsiTime: "11.00 - 14.00 WIB",
+    address: "Grand Ballroom Hotel Mulia, Jakarta Pusat",
+    mapLink: "https://maps.google.com",
+    quote: "Mencintai bukan hanya tentang menatap satu sama lain, tetapi menatap ke arah yang sama bersama-sama.",
+    quoteSource: "Antoine de Saint-Exupéry"
+  },
+  gallery: [
+    "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=800",
+    "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?q=80&w=800",
+    "https://images.unsplash.com/photo-1469334031218-e382a71b716b?q=80&w=800",
+  ],
+  musicUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+  heroImage: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=1600&auto=format&fit=crop",
 };
 
-// =========================
-// index.js
-// =========================
-import React, { useState, useEffect, useRef } from "react";
-import ReactDOM from "react-dom/client";
-import "./index.css";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Text } from "@react-three/drei";
-import AOS from "aos";
-import "aos/dist/aos.css";
-import { weddingConfig } from "./wedding-config";
+// --- Komponen Kelopak Bunga Individual (Lebih Stabil) ---
 
-// =========================
-// 3D ELEMENTS
-// =========================
-function SkyBackground() {
+function SinglePetal({ data }) {
+  const ref = useRef();
+  
+  useFrame((state) => {
+    if (!ref.current) return;
+    const time = state.clock.getElapsedTime();
+    const t = data.startTime + time * data.speed;
+    
+    // Animasi posisi melayang
+    ref.current.position.x = data.x + Math.sin(t) * data.amplitude;
+    ref.current.position.y = data.y - (t % 10); // Jatuh ke bawah
+    ref.current.position.z = data.z + Math.cos(t) * data.amplitude;
+    
+    // Animasi rotasi
+    ref.current.rotation.x += 0.01;
+    ref.current.rotation.y += 0.02;
+    
+    // Reset posisi jika sudah jatuh terlalu jauh
+    if (ref.current.position.y < -5) {
+      ref.current.position.y = 5;
+    }
+  });
+
   return (
-    <mesh position={[0, 0, -10]}>
-      <sphereGeometry args={[20, 32, 32]} />
-      <meshStandardMaterial color="#87CEEB" side={2} />
+    <mesh ref={ref}>
+      <boxGeometry args={[0.1, 0.1, 0.01]} />
+      <meshStandardMaterial color="#fecdd3" transparent opacity={0.5} roughness={1} />
     </mesh>
   );
 }
 
-function FloatingNames() {
+function FallingPetals({ count = 20 }) {
+  const petalData = useMemo(() => {
+    return Array.from({ length: count }).map(() => ({
+      x: (Math.random() - 0.5) * 10,
+      y: (Math.random() - 0.5) * 10,
+      z: (Math.random() - 0.5) * 5,
+      startTime: Math.random() * 100,
+      speed: 0.2 + Math.random() * 0.3,
+      amplitude: 0.5 + Math.random() * 1,
+    }));
+  }, [count]);
+
   return (
-    <Float speed={2} floatIntensity={1.5}>
-      <Text fontSize={0.7} color="#ffffff" anchorX="center">
-        {weddingConfig.groomName} & {weddingConfig.brideName}
-      </Text>
-    </Float>
+    <group>
+      {petalData.map((data, i) => (
+        <SinglePetal key={i} data={data} />
+      ))}
+    </group>
   );
 }
 
-function CameraMotion() {
-  useFrame((state) => {
-    state.camera.position.y = Math.sin(state.clock.elapsedTime) * 0.2;
-  });
-  return null;
-}
-
-function Scene3D() {
+const Background3D = () => {
   return (
-    <Canvas camera={{ position: [0, 0, 5] }}>
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 3, 5]} />
-      <SkyBackground />
-      <FloatingNames />
-      <CameraMotion />
-    </Canvas>
-  );
-}
-
-// =========================
-// UI COMPONENTS
-// =========================
-const Hero = ({ onOpen }) => (
-  <section className="h-screen flex flex-col justify-center items-center text-center bg-gradient-to-b from-sky-300 to-white">
-    <h1 className="text-4xl font-serif mb-2">The Wedding of</h1>
-    <h2 className="text-2xl mb-2">Asep & Ai</h2>
-    <p className="mb-6">07 June 2026</p>
-    <button
-      onClick={onOpen}
-      className="px-6 py-3 bg-white/40 backdrop-blur-lg rounded-full shadow-lg hover:scale-105 transition"
-    >
-      Open Invitation
-    </button>
-  </section>
-);
-
-const SectionWrapper = ({ children }) => (
-  <div className="max-w-md mx-auto p-6">{children}</div>
-);
-
-const EventCard = () => (
-  <div
-    data-aos="fade-up"
-    className="bg-white/30 backdrop-blur-lg p-6 rounded-2xl shadow-xl text-center"
-  >
-    <h2 className="text-xl font-serif mb-2">Wedding Event</h2>
-    <p>Sunday, 07 June 2026</p>
-    <p>09:00 WIB</p>
-    <p>Bandung</p>
-
-    <iframe
-      title="map"
-      className="w-full h-48 mt-4 rounded-lg"
-      src="https://maps.google.com/maps?q=bandung&t=&z=13&ie=UTF8&iwloc=&output=embed"
-    />
-  </div>
-);
-
-const Gift = () => {
-  const copy = () => {
-    navigator.clipboard.writeText(weddingConfig.rekening);
-  };
-
-  return (
-    <div data-aos="fade-up" className="text-center mt-10">
-      <h2 className="text-xl font-serif">Digital Envelope</h2>
-      <p>{weddingConfig.bank}</p>
-      <p>{weddingConfig.rekening}</p>
-      <button
-        onClick={copy}
-        className="mt-2 px-4 py-2 bg-sky-400 text-white rounded hover:opacity-80"
+    <div className="fixed inset-0 z-0 pointer-events-none">
+      <Canvas 
+        camera={{ position: [0, 0, 5], fov: 75 }}
+        gl={{ antialias: true, alpha: true }}
       >
-        Copy Account Number
-      </button>
+        <ambientLight intensity={0.7} />
+        <pointLight position={[10, 10, 10]} intensity={1.5} color="#ffe4e6" />
+        <Stars radius={50} depth={50} count={2000} factor={4} saturation={0} fade speed={1} />
+        <Sparkles count={40} scale={10} size={2} speed={0.4} color="#f43f5e" />
+        <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
+          <FallingPetals count={15} />
+        </Float>
+      </Canvas>
     </div>
   );
 };
 
-const RSVP = ({ onSubmit }) => {
-  const [status, setStatus] = useState("Attending");
-  const [message, setMessage] = useState("");
+// --- Komponen UI ---
 
-  return (
-    <div data-aos="fade-up" className="mt-10 text-center">
-      <h2 className="text-xl">RSVP</h2>
-
-      <select
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-        className="border p-2 m-2"
-      >
-        <option>Attending</option>
-        <option>Not Attending</option>
-      </select>
-
-      <textarea
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        placeholder="Message"
-        className="border p-2 block mx-auto w-full"
-      />
-
-      <button
-        onClick={() => onSubmit(status, message)}
-        className="mt-2 px-4 py-2 bg-green-400 text-white rounded"
-      >
-        Send
-      </button>
-    </div>
-  );
-};
-
-const GuestCounter = ({ count }) => (
-  <div data-aos="fade-up" className="text-center mt-6">
-    <p>Confirmed Guests: {count}</p>
-  </div>
-);
-
-const Music = ({ play }) => {
-  const ref = useRef();
+const CountdownTimer = ({ targetDate }) => {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    if (play && ref.current) ref.current.play();
-  }, [play]);
-
-  return <audio ref={ref} src={weddingConfig.music} loop />;
-};
-
-// =========================
-// MAIN APP
-// =========================
-function App() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [guestCount, setGuestCount] = useState(0);
-
-  useEffect(() => {
-    AOS.init({ duration: 1000, once: true });
-  }, []);
-
-  if (!isOpen) return <Hero onOpen={() => setIsOpen(true)} />;
-
-  const handleRSVP = () => {
-    setGuestCount((prev) => prev + 1);
-  };
+    const timer = setInterval(() => {
+      const now = new Date().getTime();
+      const distance = new Date(targetDate).getTime() - now;
+      if (distance < 0) {
+        clearInterval(timer);
+      } else {
+        setTimeLeft({
+          days: Math.floor(distance / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((distance % (1000 * 60)) / 1000),
+        });
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [targetDate]);
 
   return (
-    <div className="bg-gradient-to-b from-sky-200 to-white min-h-screen">
-      <Scene3D />
-
-      <SectionWrapper>
-        <div data-aos="fade-up" className="text-center mt-10">
-          <p className="italic">
-            "And among His signs is that He created for you mates..."
-          </p>
-          <h2 className="text-2xl font-serif mt-4">
-            {weddingConfig.groomName} & {weddingConfig.brideName}
-          </h2>
+    <div className="flex gap-3 justify-center py-6">
+      {[
+        { label: 'Hari', value: timeLeft.days },
+        { label: 'Jam', value: timeLeft.hours },
+        { label: 'Menit', value: timeLeft.minutes },
+        { label: 'Detik', value: timeLeft.seconds },
+      ].map((item, index) => (
+        <div key={index} className="flex flex-col items-center bg-white/40 backdrop-blur-md rounded-2xl p-3 min-w-[75px] border border-white/50 shadow-lg">
+          <span className="text-2xl font-serif font-bold text-rose-900">{item.value}</span>
+          <span className="text-[10px] uppercase tracking-widest text-rose-700 font-bold">{item.label}</span>
         </div>
+      ))}
+    </div>
+  );
+};
 
-        <EventCard />
-        <Gift />
-        <RSVP onSubmit={handleRSVP} />
-        <GuestCounter count={guestCount} />
-      </SectionWrapper>
+export default function App() {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef(null);
+  const [showInvitation, setShowInvitation] = useState(false);
 
-      <Music play={isOpen} />
+  const toggleMusic = () => {
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play().catch(() => {});
+    }
+    setIsPlaying(!isPlaying);
+  };
+
+  if (!showInvitation) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#fffafa] text-center px-4 overflow-hidden">
+        <Background3D />
+        <div className="relative z-10 max-w-md p-10 rounded-[40px] bg-white/40 backdrop-blur-xl border border-white/60 shadow-2xl animate-fade-in">
+          <div className="w-20 h-20 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+            <Heart size={40} className="text-rose-500 animate-pulse" fill="currentColor" />
+          </div>
+          <p className="tracking-[0.4em] text-[10px] text-rose-800 mb-2 uppercase font-bold">The Wedding Invitation</p>
+          <h1 className="font-serif text-5xl text-rose-950 mb-8 italic">{weddingConfig.groom.nickName} & {weddingConfig.bride.nickName}</h1>
+          <button 
+            onClick={() => {
+              setShowInvitation(true);
+              setTimeout(() => {
+                if (audioRef.current) {
+                  audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+                }
+              }, 300);
+            }}
+            className="group relative bg-rose-800 text-white px-10 py-4 rounded-full font-bold tracking-widest hover:bg-rose-900 transition-all flex items-center gap-3 mx-auto shadow-xl hover:scale-105 active:scale-95"
+          >
+            BUKA UNDANGAN <ChevronDown size={20} className="group-hover:translate-y-1 transition-transform" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen bg-[#fffcfc] text-gray-800 font-sans selection:bg-rose-200">
+      <Background3D />
+      <audio ref={audioRef} loop src={weddingConfig.musicUrl} />
+
+      {/* Kontrol Musik Melayang */}
+      <button 
+        onClick={toggleMusic}
+        className="fixed bottom-6 right-6 z-50 bg-white/80 backdrop-blur-md p-4 rounded-full shadow-2xl border border-rose-100 text-rose-800 hover:scale-110 transition-transform active:rotate-12"
+      >
+        {isPlaying ? <Pause size={24} /> : <Play size={24} />}
+      </button>
+
+      <main className="relative z-10">
+        
+        {/* Section Hero */}
+        <section className="h-screen flex items-center justify-center relative px-6 overflow-hidden">
+          <div className="absolute inset-0 z-0">
+             <img src={weddingConfig.heroImage} className="w-full h-full object-cover opacity-10 grayscale-[30%]" alt="bg" />
+             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-rose-50/20 to-rose-50" />
+          </div>
+          <div className="text-center space-y-8 animate-fade-in-up">
+            <Heart size={40} className="mx-auto text-rose-400 opacity-60" />
+            <div className="space-y-3">
+              <p className="uppercase tracking-[0.5em] text-[11px] font-bold text-rose-800">Menuju Ikatan Suci</p>
+              <h2 className="font-serif text-7xl md:text-9xl text-rose-950 italic drop-shadow-sm">{weddingConfig.groom.nickName} & {weddingConfig.bride.nickName}</h2>
+            </div>
+            <div className="inline-block px-8 py-3 border-y border-rose-200 text-xl font-light tracking-[0.2em] text-rose-900">
+              {new Date(weddingConfig.event.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+            </div>
+          </div>
+        </section>
+
+        {/* Section Profil */}
+        <section className="py-32 px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="grid md:grid-cols-2 gap-16 items-center">
+              
+              <div className="text-center space-y-6 group">
+                <div className="relative w-64 h-80 mx-auto rounded-[50px] overflow-hidden border-4 border-white shadow-2xl group-hover:rotate-3 transition-all duration-500">
+                  <img src={weddingConfig.groom.photo} alt="groom" className="w-full h-full object-cover" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-serif text-4xl text-rose-950">{weddingConfig.groom.fullName}</h3>
+                  <div className="h-px w-12 bg-rose-200 mx-auto my-4" />
+                  <p className="text-xs text-gray-400 uppercase tracking-widest italic mb-1">Putra Dari:</p>
+                  <p className="text-rose-900 font-medium">{weddingConfig.groom.father}</p>
+                  <p className="text-rose-900 font-medium">& {weddingConfig.groom.mother}</p>
+                </div>
+              </div>
+
+              <div className="text-center space-y-6 group">
+                <div className="relative w-64 h-80 mx-auto rounded-[50px] overflow-hidden border-4 border-white shadow-2xl group-hover:-rotate-3 transition-all duration-500">
+                  <img src={weddingConfig.bride.photo} alt="bride" className="w-full h-full object-cover" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-serif text-4xl text-rose-950">{weddingConfig.bride.fullName}</h3>
+                  <div className="h-px w-12 bg-rose-200 mx-auto my-4" />
+                  <p className="text-xs text-gray-400 uppercase tracking-widest italic mb-1">Putri Dari:</p>
+                  <p className="text-rose-900 font-medium">{weddingConfig.bride.father}</p>
+                  <p className="text-rose-900 font-medium">& {weddingConfig.bride.mother}</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        {/* Section Info & Waktu */}
+        <section className="py-32 px-6 relative overflow-hidden bg-rose-50/30">
+          <div className="max-w-4xl mx-auto text-center space-y-16">
+            <div className="space-y-6">
+              <Clock size={48} className="mx-auto text-rose-800" />
+              <h2 className="font-serif text-4xl text-rose-950 italic">Save the Date</h2>
+              <CountdownTimer targetDate={weddingConfig.event.date} />
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-8 text-left">
+              <div className="bg-white/70 backdrop-blur-md p-10 rounded-[40px] border border-rose-100 shadow-xl">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="p-3 bg-rose-50 rounded-2xl text-rose-600"><Calendar size={28} /></div>
+                  <h4 className="font-serif text-2xl text-rose-900">Akad Nikah</h4>
+                </div>
+                <div className="space-y-4 text-gray-700">
+                  <p className="font-bold text-lg">{new Date(weddingConfig.event.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  <p className="flex items-center gap-2 text-sm opacity-80"><Clock size={16} /> {weddingConfig.event.akadTime}</p>
+                  <p className="flex items-start gap-2 text-sm opacity-80 leading-relaxed"><MapPin size={16} className="mt-1 shrink-0" /> {weddingConfig.event.address}</p>
+                </div>
+              </div>
+
+              <div className="bg-rose-900 p-10 rounded-[40px] text-white shadow-2xl transform md:translate-y-8">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="p-3 bg-rose-800 rounded-2xl text-rose-200"><Heart size={28} /></div>
+                  <h4 className="font-serif text-2xl">Resepsi</h4>
+                </div>
+                <div className="space-y-4 opacity-90">
+                  <p className="font-bold text-lg">{new Date(weddingConfig.event.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  <p className="flex items-center gap-2 text-sm"><Clock size={16} /> {weddingConfig.event.resepsiTime}</p>
+                  <p className="flex items-start gap-2 text-sm leading-relaxed"><MapPin size={16} className="mt-1 shrink-0" /> {weddingConfig.event.address}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-12">
+              <a href={weddingConfig.event.mapLink} target="_blank" className="inline-flex items-center gap-3 bg-white px-12 py-4 rounded-full text-rose-900 font-bold shadow-xl hover:bg-rose-50 transition-all hover:scale-105 border border-rose-100 tracking-widest text-sm uppercase">
+                Petunjuk Lokasi <ExternalLink size={18} />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Galeri */}
+        <section className="py-32 px-6">
+          <div className="max-w-6xl mx-auto text-center space-y-16">
+            <h2 className="font-serif text-5xl text-rose-950 italic">Love Stories</h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+              {weddingConfig.gallery.map((img, i) => (
+                <div key={i} className="group relative aspect-[3/4] rounded-[35px] overflow-hidden shadow-2xl border-4 border-white transform transition-all duration-700 hover:scale-[1.03] hover:-rotate-1">
+                  <img src={img} alt={`Gallery ${i}`} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-rose-950/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="py-40 bg-rose-950 text-white text-center px-6 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-rose-400/30 to-transparent" />
+          <div className="relative z-10 space-y-6">
+            <Heart size={32} className="mx-auto text-rose-400 mb-8" fill="currentColor" />
+            <h2 className="font-serif text-5xl md:text-7xl mb-4 italic opacity-90">{weddingConfig.groom.nickName} & {weddingConfig.bride.nickName}</h2>
+            <p className="text-[11px] tracking-[0.5em] opacity-40 uppercase font-bold">Terima Kasih Atas Doa & Kehadiran Anda</p>
+          </div>
+          <div className="mt-20 opacity-20 text-[10px] tracking-widest">DIGITAL WEDDING INVITATION • 2026</div>
+        </footer>
+
+      </main>
+
+      <style>{`
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { 
+          from { opacity: 0; transform: translateY(30px); } 
+          to { opacity: 1; transform: translateY(0); } 
+        }
+        .animate-fade-in { animation: fadeIn 2s ease-out forwards; }
+        .animate-fade-in-up { animation: fadeInUp 1.5s ease-out forwards; }
+        
+        /* Smooth scrolling */
+        html { scroll-behavior: smooth; }
+      `}</style>
     </div>
   );
 }
-
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<App />);
-
-// =========================
-// INSTALL DEPENDENCIES
-// =========================
-// npm install three @react-three/fiber @react-three/drei aos
-
-// =========================
-// FOLDER STRUCTURE
-// =========================
-// public/
-// ├── music/music.mp3
-
-// =========================
-// NOTES
-// =========================
-// ✔ Clean component separation
-// ✔ Reusable wrapper
-// ✔ Smooth animation
-// ✔ Ready for scaling (add particles, bloom, etc)
