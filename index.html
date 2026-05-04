@@ -1,0 +1,242 @@
+// =========================================
+// SKY GARDEN - CLEAN & STRUCTURED VERSION
+// React + Tailwind + Three.js (Production Ready)
+// =========================================
+
+// =========================
+// wedding-config.js
+// =========================
+export const weddingConfig = {
+  groomName: "Asep Ilyas",
+  brideName: "Ai Siti Rahmawati",
+  weddingDate: "2026-06-07T09:00:00",
+  music: "/music/music.mp3",
+  bank: "BCA",
+  rekening: "1234567890",
+};
+
+// =========================
+// index.js
+// =========================
+import React, { useState, useEffect, useRef } from "react";
+import ReactDOM from "react-dom/client";
+import "./index.css";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Float, Text } from "@react-three/drei";
+import AOS from "aos";
+import "aos/dist/aos.css";
+import { weddingConfig } from "./wedding-config";
+
+// =========================
+// 3D ELEMENTS
+// =========================
+function SkyBackground() {
+  return (
+    <mesh position={[0, 0, -10]}>
+      <sphereGeometry args={[20, 32, 32]} />
+      <meshStandardMaterial color="#87CEEB" side={2} />
+    </mesh>
+  );
+}
+
+function FloatingNames() {
+  return (
+    <Float speed={2} floatIntensity={1.5}>
+      <Text fontSize={0.7} color="#ffffff" anchorX="center">
+        {weddingConfig.groomName} & {weddingConfig.brideName}
+      </Text>
+    </Float>
+  );
+}
+
+function CameraMotion() {
+  useFrame((state) => {
+    state.camera.position.y = Math.sin(state.clock.elapsedTime) * 0.2;
+  });
+  return null;
+}
+
+function Scene3D() {
+  return (
+    <Canvas camera={{ position: [0, 0, 5] }}>
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[3, 3, 5]} />
+      <SkyBackground />
+      <FloatingNames />
+      <CameraMotion />
+    </Canvas>
+  );
+}
+
+// =========================
+// UI COMPONENTS
+// =========================
+const Hero = ({ onOpen }) => (
+  <section className="h-screen flex flex-col justify-center items-center text-center bg-gradient-to-b from-sky-300 to-white">
+    <h1 className="text-4xl font-serif mb-2">The Wedding of</h1>
+    <h2 className="text-2xl mb-2">Asep & Ai</h2>
+    <p className="mb-6">07 June 2026</p>
+    <button
+      onClick={onOpen}
+      className="px-6 py-3 bg-white/40 backdrop-blur-lg rounded-full shadow-lg hover:scale-105 transition"
+    >
+      Open Invitation
+    </button>
+  </section>
+);
+
+const SectionWrapper = ({ children }) => (
+  <div className="max-w-md mx-auto p-6">{children}</div>
+);
+
+const EventCard = () => (
+  <div
+    data-aos="fade-up"
+    className="bg-white/30 backdrop-blur-lg p-6 rounded-2xl shadow-xl text-center"
+  >
+    <h2 className="text-xl font-serif mb-2">Wedding Event</h2>
+    <p>Sunday, 07 June 2026</p>
+    <p>09:00 WIB</p>
+    <p>Bandung</p>
+
+    <iframe
+      title="map"
+      className="w-full h-48 mt-4 rounded-lg"
+      src="https://maps.google.com/maps?q=bandung&t=&z=13&ie=UTF8&iwloc=&output=embed"
+    />
+  </div>
+);
+
+const Gift = () => {
+  const copy = () => {
+    navigator.clipboard.writeText(weddingConfig.rekening);
+  };
+
+  return (
+    <div data-aos="fade-up" className="text-center mt-10">
+      <h2 className="text-xl font-serif">Digital Envelope</h2>
+      <p>{weddingConfig.bank}</p>
+      <p>{weddingConfig.rekening}</p>
+      <button
+        onClick={copy}
+        className="mt-2 px-4 py-2 bg-sky-400 text-white rounded hover:opacity-80"
+      >
+        Copy Account Number
+      </button>
+    </div>
+  );
+};
+
+const RSVP = ({ onSubmit }) => {
+  const [status, setStatus] = useState("Attending");
+  const [message, setMessage] = useState("");
+
+  return (
+    <div data-aos="fade-up" className="mt-10 text-center">
+      <h2 className="text-xl">RSVP</h2>
+
+      <select
+        value={status}
+        onChange={(e) => setStatus(e.target.value)}
+        className="border p-2 m-2"
+      >
+        <option>Attending</option>
+        <option>Not Attending</option>
+      </select>
+
+      <textarea
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        placeholder="Message"
+        className="border p-2 block mx-auto w-full"
+      />
+
+      <button
+        onClick={() => onSubmit(status, message)}
+        className="mt-2 px-4 py-2 bg-green-400 text-white rounded"
+      >
+        Send
+      </button>
+    </div>
+  );
+};
+
+const GuestCounter = ({ count }) => (
+  <div data-aos="fade-up" className="text-center mt-6">
+    <p>Confirmed Guests: {count}</p>
+  </div>
+);
+
+const Music = ({ play }) => {
+  const ref = useRef();
+
+  useEffect(() => {
+    if (play && ref.current) ref.current.play();
+  }, [play]);
+
+  return <audio ref={ref} src={weddingConfig.music} loop />;
+};
+
+// =========================
+// MAIN APP
+// =========================
+function App() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [guestCount, setGuestCount] = useState(0);
+
+  useEffect(() => {
+    AOS.init({ duration: 1000, once: true });
+  }, []);
+
+  if (!isOpen) return <Hero onOpen={() => setIsOpen(true)} />;
+
+  const handleRSVP = () => {
+    setGuestCount((prev) => prev + 1);
+  };
+
+  return (
+    <div className="bg-gradient-to-b from-sky-200 to-white min-h-screen">
+      <Scene3D />
+
+      <SectionWrapper>
+        <div data-aos="fade-up" className="text-center mt-10">
+          <p className="italic">
+            "And among His signs is that He created for you mates..."
+          </p>
+          <h2 className="text-2xl font-serif mt-4">
+            {weddingConfig.groomName} & {weddingConfig.brideName}
+          </h2>
+        </div>
+
+        <EventCard />
+        <Gift />
+        <RSVP onSubmit={handleRSVP} />
+        <GuestCounter count={guestCount} />
+      </SectionWrapper>
+
+      <Music play={isOpen} />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+
+// =========================
+// INSTALL DEPENDENCIES
+// =========================
+// npm install three @react-three/fiber @react-three/drei aos
+
+// =========================
+// FOLDER STRUCTURE
+// =========================
+// public/
+// ├── music/music.mp3
+
+// =========================
+// NOTES
+// =========================
+// ✔ Clean component separation
+// ✔ Reusable wrapper
+// ✔ Smooth animation
+// ✔ Ready for scaling (add particles, bloom, etc)
