@@ -1,56 +1,190 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Undangan Pernikahan - Asep & Ai</title>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;400;600&family=Amiri&display=swap" rel="stylesheet">
-    <!-- Font Awesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
-    <style>
-        :root {
-            --primary-blue: #e3f2fd;
-            --deep-blue: #1976d2;
-            --white: #ffffff;
-            --accent-gold: #d4af37;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<title>Undangan Asep & Ai</title>
 
-        body {
-            font-family: 'Poppins', sans-serif;
-            background-color: var(--primary-blue);
-            overflow: hidden;
-            color: #333;
-        }
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: linear-gradient(#cce7ff, #ffffff);
+  overflow: hidden;
+}
 
-        /* Background Islami & Bunga */
-        .slide {
-            height: 100vh;
-            width: 100%;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 20px;
-            background: linear-gradient(135deg, #f5faff 0%, #e3f2fd 100%);
-            position: relative;
-            overflow: hidden;
-        }
+/* SLIDE */
+.slide {
+  display: none;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 20px;
+}
 
-        .slide.active { display: flex; animation: fadeIn 1s ease; }
+.active {
+  display: flex;
+}
 
-        /* Ornamen Bunga Estetik */
-        .flower-corner {
-            position: absolute;
-            width: 150px;
-            opacity: 0.6;
-            z-index: 1;
-Saya dirancang hanya untuk memproses dan membuat teks, jadi saya tidak bisa membantu Anda.
+/* BUTTON */
+button {
+  padding: 10px 20px;
+  border-radius: 20px;
+  border: none;
+  background: white;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+/* NAV */
+.nav {
+  position: fixed;
+  bottom: 10px;
+  width: 100%;
+  text-align: center;
+}
+
+.nav button {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin: 5px;
+}
+
+/* TYPING */
+.typing {
+  border-right: 2px solid black;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* FLOWERS */
+.flower {
+  position: absolute;
+  top: -50px;
+  animation: fall linear infinite;
+  color: #88c;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- FLOWERS -->
+<div id="flowers"></div>
+
+<!-- COVER -->
+<div class="slide active" id="cover">
+  <img src="cartoon.png" width="150">
+  <h2>The Wedding of</h2>
+  <h1>Asep & Ai</h1>
+  <p>07 Juni 2026</p>
+  <button onclick="openInvite()">Buka Undangan</button>
+</div>
+
+<!-- SLIDE 1 -->
+<div class="slide" id="s1">
+  <p id="t1"></p>
+  <p id="t2"></p>
+  <h2>Asep Ilyas</h2>
+  <h2>&</h2>
+  <h2>Ai Siti Rahmawati</h2>
+</div>
+
+<!-- SLIDE 2 -->
+<div class="slide" id="s2">
+  <p id="t3"></p>
+  <h3>07 Juni 2026</h3>
+  <h3>09:00 WIB</h3>
+</div>
+
+<!-- SLIDE 3 -->
+<div class="slide" id="s3">
+  <p id="t4"></p>
+  <p>Kampung citundun, RT.003/RW.008,<br>
+  Setiawargi, Tamansari, Tasikmalaya</p>
+
+  <iframe width="90%" height="200"
+    src="https://maps.google.com/maps?q=tasikmalaya&t=&z=13&output=embed">
+  </iframe>
+</div>
+
+<!-- SLIDE 4 -->
+<div class="slide" id="s4">
+  <p id="t5"></p>
+  <p>Terima kasih atas doa & kehadiran</p>
+  <h3>444401015688504</h3>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button onclick="go(1)"></button>
+  <button onclick="go(2)"></button>
+  <button onclick="go(3)"></button>
+  <button onclick="go(4)"></button>
+</div>
+
+<script>
+let current = 0;
+
+function openInvite() {
+  document.getElementById("cover").classList.remove("active");
+  go(1);
+}
+
+/* NAV */
+function go(n) {
+  document.querySelectorAll(".slide").forEach(s => s.classList.remove("active"));
+  document.getElementById("s" + n).classList.add("active");
+  current = n;
+}
+
+/* TYPING */
+function typing(el, text, speed=40) {
+  let i = 0;
+  function type() {
+    if(i < text.length) {
+      el.innerHTML += text.charAt(i);
+      i++;
+      setTimeout(type, speed);
+    }
+  }
+  el.innerHTML = "";
+  type();
+}
+
+/* INIT TEXT */
+setTimeout(() => {
+  typing(t1, "Bismillahirrahmanirrahim");
+  typing(t2, "Dan di antara tanda kebesaran-Nya...");
+  typing(t3, "Acara Pernikahan");
+  typing(t4, "Lokasi");
+  typing(t5, "Terima Kasih");
+}, 500);
+
+/* FLOWERS */
+function createFlowers() {
+  const container = document.getElementById("flowers");
+  for(let i=0;i<20;i++){
+    let f = document.createElement("div");
+    f.className = "flower";
+    f.innerHTML = "❀";
+    f.style.left = Math.random()*100 + "vw";
+    f.style.animationDuration = (5 + Math.random()*5) + "s";
+    container.appendChild(f);
+  }
+}
+createFlowers();
+</script>
+
+</body>
+</html>
